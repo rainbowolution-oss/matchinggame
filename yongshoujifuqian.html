@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>用手机付钱 · 泡泡消消乐</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Nunito', 'Fredoka', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(145deg, #fde9f0 0%, #fce4ec 30%, #f8e8ff 70%, #e3f2fd 100%);
+      background-attachment: fixed;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* 可爱装饰背景 */
+    .bg-decorations {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .deco-circle {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.15;
+      background: #ffb7c5;
+    }
+    .deco-heart {
+      position: absolute;
+      opacity: 0.2;
+      color: #ff8a9c;
+      font-size: 30px;
+    }
+    .cloud {
+      position: absolute;
+      background: rgba(255,255,255,0.6);
+      border-radius: 80% 20% 70% 30% / 60% 50% 50% 40%;
+      box-shadow: 0 15px 25px rgba(255,182,193,0.3);
+      animation: floatCloud 18s infinite alternate ease-in-out;
+    }
+    @keyframes floatCloud {
+      0% { transform: translateX(0px) translateY(0px); }
+      100% { transform: translateX(35px) translateY(-15px); }
+    }
+
+    /* 主内容 */
+    .game-container {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 650px;
+      background: rgba(255, 245, 250, 0.7);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-radius: 60px 60px 50px 50px;
+      box-shadow: 0 25px 45px rgba(255, 105, 135, 0.25),
+                  0 0 0 2px rgba(255,255,255,0.7) inset;
+      padding: 30px 20px 35px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: all 0.2s;
+    }
+
+    h1 {
+      font-size: 2.8rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ff5e7a, #ff8c5a);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+      letter-spacing: 4px;
+      text-shadow: 0 3px 8px rgba(255,90,120,0.3);
+      filter: drop-shadow(0 6px 6px rgba(255,140,100,0.4));
+    }
+    .subtitle {
+      font-size: 1.2rem;
+      color: #c94b6c;
+      margin-bottom: 18px;
+      background: #fff0f3;
+      padding: 6px 22px;
+      border-radius: 40px;
+      font-weight: 600;
+    }
+
+    .info-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      margin-bottom: 18px;
+      padding: 0 8px;
+      color: #b34b6f;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .timer-box {
+      background: #ffe9ef;
+      padding: 8px 20px;
+      border-radius: 30px;
+      box-shadow: 0 4px 10px rgba(255,130,150,0.25);
+    }
+    .pairs-left {
+      background: #ffe9ef;
+      padding: 8px 20px;
+      border-radius: 30px;
+      box-shadow: 0 4px 10px rgba(255,130,150,0.25);
+    }
+
+    /* 泡泡网格 */
+    .bubble-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px 14px;
+      justify-items: center;
+      align-items: center;
+      width: 100%;
+      margin: 12px 0 10px;
+    }
+
+    .bubble {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: white;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      box-shadow: 0 12px 18px rgba(0,0,0,0.15), 0 -4px 8px rgba(255,255,255,0.6) inset;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, filter 0.1s;
+      word-break: break-word;
+      line-height: 1.3;
+      position: relative;
+      user-select: none;
+      background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.8) 5%, rgba(255,255,255,0) 60%);
+    }
+    .bubble:hover {
+      transform: scale(1.07);
+      box-shadow: 0 18px 25px rgba(0,0,0,0.18), 0 -4px 10px white inset;
+    }
+    .bubble.selected {
+      outline: 4px solid #fff9c4;
+      outline-offset: 5px;
+      filter: brightness(1.25);
+      box-shadow: 0 0 28px #ffd966, 0 0 12px #ffb74d;
+      transform: scale(1.1);
+      z-index: 5;
+    }
+
+    /* 消除动画消失 */
+    .bubble.matched {
+      animation: popOut 0.35s ease-out forwards;
+      pointer-events: none;
+    }
+    @keyframes popOut {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.8; }
+      100% { transform: scale(0); opacity: 0; }
+    }
+
+    /* 成功界面 */
+    .success-card {
+      background: rgba(255, 248, 245, 0.85);
+      backdrop-filter: blur(25px);
+      -webkit-backdrop-filter: blur(25px);
+      border-radius: 55px;
+      padding: 25px 30px;
+      text-align: center;
+      box-shadow: 0 30px 50px rgba(255, 120, 150, 0.3);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+    .success-msg {
+      font-size: 2.3rem;
+      font-weight: 800;
+      color: #d43f65;
+      margin: 10px 0;
+    }
+    .time-display {
+      font-size: 1.6rem;
+      background: #ffecf0;
+      padding: 10px 28px;
+      border-radius: 50px;
+      color: #b0305a;
+      font-weight: 700;
+    }
+    .btn-continue {
+      margin-top: 25px;
+      background: linear-gradient(135deg, #ff5e7a, #ff7648);
+      border: none;
+      color: white;
+      font-size: 1.35rem;
+      font-weight: bold;
+      padding: 14px 36px;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 12px 22px rgba(255, 80, 100, 0.45);
+      transition: 0.2s;
+      letter-spacing: 1px;
+      border: 2px solid rgba(255,255,255,0.7);
+    }
+    .btn-continue:hover {
+      transform: translateY(-3px);
+      filter: brightness(1.1);
+      box-shadow: 0 18px 28px rgba(255, 70, 90, 0.55);
+    }
+
+    /* 画布用于烟花 */
+    #fireworksCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    @media (max-width: 500px) {
+      .bubble {
+        width: 70px;
+        height: 70px;
+        font-size: 1rem;
+      }
+      h1 {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 背景装饰层 -->
+  <div class="bg-decorations">
+    <div class="cloud" style="width: 180px; height: 90px; top: 8%; left: 5%;"></div>
+    <div class="cloud" style="width: 220px; height: 110px; bottom: 10%; right: 3%; background: rgba(255,240,245,0.7);"></div>
+    <div class="deco-circle" style="width: 120px; height: 120px; top: 20%; right: 8%; background: #ffc1d4;"></div>
+    <div class="deco-circle" style="width: 80px; height: 80px; bottom: 15%; left: 12%; background: #ffd8e7;"></div>
+  </div>
+
+  <div class="game-container" id="gameContainer">
+    <h1>📱 用手机付钱</h1>
+    <div class="subtitle">Pay with Phone · 泡泡配对</div>
+
+    <!-- 信息栏 -->
+    <div class="info-panel">
+      <span class="timer-box">⏱️ <span id="timerDisplay">0.0</span> s</span>
+      <span class="pairs-left">🧩 剩余 <span id="pairsLeft">10</span> 对</span>
+    </div>
+
+    <!-- 泡泡网格 -->
+    <div class="bubble-grid" id="bubbleGrid"></div>
+
+    <!-- 成功卡片(初始隐藏) -->
+    <div class="success-card" id="successCard">
+      <div class="success-msg">🎉 恭喜你挑战成功！</div>
+      <div class="time-display">⏱️ 用时 <span id="finalTime">0.0</span> 秒</div>
+      <button class="btn-continue" id="continueBtn">✨ 继续挑战 ✨</button>
+    </div>
+  </div>
+
+  <canvas id="fireworksCanvas"></canvas>
+
+  <script>
+    (function() {
+      // ---------- 词汇表 ----------
+      const fullVocabulary = [
+        { id: 1, cn: '买', en: 'to buy' },
+        { id: 2, cn: '卖', en: 'to sell' },
+        { id: 3, cn: '钱', en: 'money' },
+        { id: 4, cn: '多少', en: 'how much' },
+        { id: 5, cn: '块', en: 'unit of money' },
+        { id: 6, cn: '手机', en: 'mobile phone' },
+        { id: 7, cn: '付钱', en: 'to pay' },
+        { id: 8, cn: '扫', en: 'to scan' },
+        { id: 9, cn: '微信', en: 'WeChat' },
+        { id: 10, cn: '支付宝', en: 'Alipay' },
+        { id: 11, cn: '可以', en: 'can / may' },
+        { id: 12, cn: '现金', en: 'cash' },
+        { id: 13, cn: '卡', en: 'card' },
+        { id: 14, cn: '方便', en: 'convenient' },
+        { id: 15, cn: '快', en: 'fast' },
+        { id: 16, cn: '真', en: 'really' },
+        { id: 17, cn: '试', en: 'to try' },
+        { id: 18, cn: '还是', en: 'or' },
+        { id: 19, cn: '用', en: 'to use' },
+        { id: 20, cn: '国家', en: 'country' }
+      ];
+
+      // 游戏状态
+      let currentRoundWords = [];          // 当前轮词汇(10个对象)
+      let remainingVocabulary = [];       // 尚未使用的词汇
+      let bubblesData = [];              // { wordId, type:'cn'|'en', text }
+      let selectedBubbleIndex = null;
+      let matchedCount = 0;
+      let totalPairs = 10;
+      let gameStartTime = null;
+      let timerInterval = null;
+      let gameActive = false;
+      let roundStartTime = 0;
+
+      // DOM 元素
+      const bubbleGrid = document.getElementById('bubbleGrid');
+      const timerDisplay = document.getElementById('timerDisplay');
+      const pairsLeftSpan = document.getElementById('pairsLeft');
+      const successCard = document.getElementById('successCard');
+      const finalTimeSpan = document.getElementById('finalTime');
+      const continueBtn = document.getElementById('continueBtn');
+      const canvas = document.getElementById('fireworksCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // 烟花粒子系统
+      let particles = [];
+      const gravity = 0.15;
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      window.addEventListener('resize', () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      });
+
+      function createFirework(x, y) {
+        const count = 24 + Math.floor(Math.random() * 20);
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+          const speed = 2.5 + Math.random() * 5;
+          const vx = Math.cos(angle) * speed;
+          const vy = Math.sin(angle) * speed;
+          particles.push({
+            x, y, vx, vy,
+            life: 1.0,
+            decay: 0.012 + Math.random() * 0.02,
+            size: 2.5 + Math.random() * 4,
+            color: `hsl(${Math.floor(Math.random() * 60 + 10)}, 85%, 65%)`
+          });
+        }
+      }
+
+      function updateParticles() {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.vy += gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+          }
+        }
+      }
+
+      function drawParticles() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const p of particles) {
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function animateParticles() {
+        updateParticles();
+        drawParticles();
+        if (particles.length > 0) {
+          requestAnimationFrame(animateParticles);
+        }
+      }
+
+      function triggerFireworkAtElement(el) {
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        createFirework(centerX, centerY);
+        if (particles.length > 0) {
+          requestAnimationFrame(animateParticles);
+        }
+      }
+
+      // 语音朗读
+      function speakText(text, isChinese) {
+        if (!window.speechSynthesis) return;
+        window.speechSynthesis.cancel(); // 避免重叠
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = isChinese ? 'zh-CN' : 'en-US';
+        utterance.rate = 0.9;
+        utterance.pitch = 1.1;
+        utterance.volume = 0.9;
+        window.speechSynthesis.speak(utterance);
+      }
+
+      // 随机打乱数组
+      function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      // 生成随机鲜艳颜色
+      function randomPastelColor() {
+        const hue = Math.floor(Math.random() * 360);
+        const sat = 70 + Math.floor(Math.random() * 30); // 70-100%
+        const light = 60 + Math.floor(Math.random() * 25); // 60-85%
+        return `hsl(${hue}, ${sat}%, ${light}%)`;
+      }
+
+      // 初始化剩余词汇(深拷贝)
+      function resetRemainingVocabulary() {
+        remainingVocabulary = fullVocabulary.map(v => ({ ...v }));
+      }
+
+      // 从剩余词汇中抽取 roundSize 个词，若无足够则返回全部并重置
+      function pickWordsForRound(roundSize = 10) {
+        if (remainingVocabulary.length < roundSize) {
+          // 不够一轮，重置剩余词汇(所有词重新可用)
+          resetRemainingVocabulary();
+        }
+        const shuffled = shuffleArray([...remainingVocabulary]);
+        const chosen = shuffled.slice(0, roundSize);
+        // 从剩余词汇中移除这些词
+        const chosenIds = new Set(chosen.map(w => w.id));
+        remainingVocabulary = remainingVocabulary.filter(w => !chosenIds.has(w.id));
+        return chosen;
+      }
+
+      // 生成泡泡数据：每个词一个cn泡泡，一个en泡泡，然后打乱顺序
+      function buildBubblesData(words) {
+        const arr = [];
+        words.forEach(w => {
+          arr.push({ wordId: w.id, type: 'cn', text: w.cn });
+          arr.push({ wordId: w.id, type: 'en', text: w.en });
+        });
+        return shuffleArray(arr);
+      }
+
+      // 渲染泡泡网格
+      function renderBubbles() {
+        bubbleGrid.innerHTML = '';
+        if (!bubblesData.length) return;
+        bubblesData.forEach((bubble, index) => {
+          const bubbleDiv = document.createElement('div');
+          bubbleDiv.className = 'bubble';
+          bubbleDiv.textContent = bubble.text;
+          bubbleDiv.setAttribute('data-index', index);
+          // 随机背景色 (但保留径向高光)
+          const bgColor = randomPastelColor();
+          bubbleDiv.style.background = `radial-gradient(circle at 30% 25%, rgba(255,255,255,0.9) 5%, ${bgColor} 75%)`;
+          bubbleDiv.addEventListener('click', () => handleBubbleClick(index, bubbleDiv));
+          bubbleGrid.appendChild(bubbleDiv);
+        });
+      }
+
+      // 更新剩余配对数显示
+      function updatePairsLeft() {
+        const left = totalPairs - matchedCount;
+        pairsLeftSpan.textContent = left;
+      }
+
+      // 清除选中状态
+      function clearSelected() {
+        if (selectedBubbleIndex !== null) {
+          const prevEl = document.querySelector(`.bubble[data-index='${selectedBubbleIndex}']`);
+          if (prevEl) prevEl.classList.remove('selected');
+          selectedBubbleIndex = null;
+        }
+      }
+
+      // 检查是否完成
+      function checkCompletion() {
+        if (matchedCount === totalPairs) {
+          endGame();
+        }
+      }
+
+      // 结束游戏，显示成功卡片
+      function endGame() {
+        gameActive = false;
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        const elapsed = ((Date.now() - gameStartTime) / 1000).toFixed(1);
+        timerDisplay.textContent = elapsed;
+        finalTimeSpan.textContent = elapsed;
+        // 隐藏网格，显示成功卡片
+        bubbleGrid.style.display = 'none';
+        successCard.style.display = 'flex';
+      }
+
+      // 处理点击泡泡
+      function handleBubbleClick(index, element) {
+        if (!gameActive) return;
+        // 已消除的泡泡不应响应(通过matched类)
+        if (element.classList.contains('matched')) return;
+
+        const bubble = bubblesData[index];
+
+        // 情况1: 没有选中任何泡泡
+        if (selectedBubbleIndex === null) {
+          selectedBubbleIndex = index;
+          element.classList.add('selected');
+          // 播放读音
+          const isChinese = bubble.type === 'cn';
+          speakText(bubble.text, isChinese);
+          return;
+        }
+
+        // 情况2: 点击的是同一个泡泡 -> 取消选中
+        if (selectedBubbleIndex === index) {
+          clearSelected();
+          return;
+        }
+
+        // 情况3: 已选中一个，点击另一个不同泡泡
+        const firstIndex = selectedBubbleIndex;
+        const firstBubble = bubblesData[firstIndex];
+        const firstEl = document.querySelector(`.bubble[data-index='${firstIndex}']`);
+
+        // 检查是否匹配：类型不同且wordId相同
+        if (firstBubble.wordId === bubble.wordId && firstBubble.type !== bubble.type) {
+          // 正确匹配！
+          // 播放第二个泡泡读音
+          const isChineseSecond = bubble.type === 'cn';
+          speakText(bubble.text, isChineseSecond);
+          
+          // 两个泡泡添加消失动画
+          firstEl.classList.add('matched');
+          element.classList.add('matched');
+          
+          // 触发烟花
+          triggerFireworkAtElement(firstEl);
+          triggerFireworkAtElement(element);
+          
+          // 移除选中状态
+          clearSelected();
+          
+          // 更新匹配计数
+          matchedCount++;
+          updatePairsLeft();
+          
+          // 动画结束后移除泡泡(或保持隐藏)
+          setTimeout(() => {
+            if (firstEl) firstEl.style.visibility = 'hidden';
+            if (element) element.style.visibility = 'hidden';
+            checkCompletion();
+          }, 350);
+        } else {
+          // 匹配失败：取消所有选中，轻微提示
+          clearSelected();
+          // 可以播放一个简短错误音效或视觉提示(这里简单闪一下边框)
+          element.style.transition = '0.1s';
+          element.style.boxShadow = '0 0 25px red';
+          if (firstEl) {
+            firstEl.style.boxShadow = '0 0 25px red';
+          }
+          setTimeout(() => {
+            element.style.boxShadow = '';
+            if (firstEl) firstEl.style.boxShadow = '';
+            element.style.transition = '';
+          }, 300);
+          // 播放错误音效? 可选，这里不播放。
+        }
+      }
+
+      // 开始新的一轮
+      function startNewRound() {
+        // 清理上轮状态
+        clearSelected();
+        matchedCount = 0;
+        selectedBubbleIndex = null;
+        if (timerInterval) clearInterval(timerInterval);
+        gameActive = true;
+        
+        // 选取本轮词汇
+        currentRoundWords = pickWordsForRound(10);
+        totalPairs = currentRoundWords.length; // 应为10
+        bubblesData = buildBubblesData(currentRoundWords);
+        
+        // 显示网格，隐藏成功卡片
+        bubbleGrid.style.display = 'grid';
+        successCard.style.display = 'none';
+        
+        // 渲染
+        renderBubbles();
+        updatePairsLeft();
+        
+        // 重置计时器
+        gameStartTime = Date.now();
+        timerDisplay.textContent = '0.0';
+        timerInterval = setInterval(() => {
+          if (gameActive) {
+            const elapsed = ((Date.now() - gameStartTime) / 1000).toFixed(1);
+            timerDisplay.textContent = elapsed;
+          }
+        }, 100);
+      }
+
+      // 继续挑战按钮
+      continueBtn.addEventListener('click', () => {
+        startNewRound();
+      });
+
+      // 初始启动
+      resetRemainingVocabulary();
+      startNewRound();
+
+      // 自适应画布大小
+      window.addEventListener('resize', () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      });
+
+    })();
+  </script>
+</body>
+</html>
